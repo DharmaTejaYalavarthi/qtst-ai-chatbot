@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="description" content="QTST AI ASSISTANT - AI chat interface" />
+<title>QTST AI ASSISTANT</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M24 3 43 13.5v21L24 45 5 34.5v-21z' fill='%2310a37f'/%3E%3Cpath d='M24 11Q25.5 22.5 37 24Q25.5 25.5 24 37Q22.5 25.5 11 24Q22.5 22.5 24 11Z' fill='%23fff'/%3E%3C/svg%3E" />
+<style>
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{
+  --bg:#212121; --sidebar:#171717; --surface:#2f2f2f; --surface-2:#424242;
+  --text:#ececec; --muted:#9b9b9b; --border:#353535; --hover:#2a2a2a;
+  --accent:#10a37f; --danger:#f25c54; --shadow:0 10px 30px rgba(0,0,0,.4);
+  --font-size:16px; --side-w:260px;
+  color-scheme:dark;
+}
+[data-theme="light"]{
+  --bg:#ffffff; --sidebar:#f9f9f9; --surface:#f2f2f2; --surface-2:#dcdcdc;
+  --text:#0d0d0d; --muted:#6e6e6e; --border:#e5e5e5; --hover:#ececec;
+  --shadow:0 10px 30px rgba(0,0,0,.12); color-scheme:light;
+}
+html,body{height:100%;margin:0;overflow:hidden}
+body{
+  font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--text);font-size:var(--font-size);
+  -webkit-font-smoothing:antialiased;overflow-wrap:anywhere;
+}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+button:disabled{opacity:.35;cursor:not-allowed}
+a{color:var(--accent)}
+[data-icon]{display:inline-flex;align-items:center}
+.icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.ellipsis{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.icon-btn{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--muted);flex-shrink:0}
+.icon-btn:hover{background:var(--hover);color:var(--text)}
+.pill-btn{display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:10px;font-weight:500;flex-shrink:0}
+.pill-btn:hover{background:var(--hover)}
+.pill-btn .icon{width:18px;height:18px}
+
+/* Logo */
+.logo{width:30px;height:30px;flex-shrink:0;display:grid;place-items:center;border-radius:9px}
+.logo svg{width:100%;height:100%;display:block}
+.welcome .logo{width:60px;height:60px;border-radius:16px}
+.avatar{width:30px;height:30px;flex-shrink:0;display:grid;place-items:center;border-radius:50%}
+.avatar svg{width:100%;height:100%;display:block}
+
+/* Layout */
+.app{display:flex;height:100vh;height:100dvh;width:100%;overflow:hidden}
+
+/* Sidebar */
+.sidebar{width:var(--side-w);flex-shrink:0;background:var(--sidebar);transition:width .25s ease;overflow:hidden;border-right:1px solid var(--border)}
+.sidebar.collapsed{width:0;border-right:0}
+.sidebar-inner{width:100%;height:100%;display:flex;flex-direction:column;padding:10px;gap:6px;min-width:0}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 6px 10px;min-width:0}
+.brand-name{font-weight:700;letter-spacing:.3px;font-size:.95em;flex:1;min-width:0}
+.side-btn{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:10px;text-align:left;min-width:0}
+.side-btn:hover{background:var(--hover)}
+.side-btn .ellipsis{flex:1}
+.search{display:flex;align-items:center;gap:8px;background:var(--surface);border-radius:10px;padding:0 10px;color:var(--muted);min-width:0}
+.search input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:9px 0;color:var(--text)}
+.chat-list{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;margin:0 -4px;padding:0 4px}
+.group-label{font-size:12px;color:var(--muted);padding:12px 10px 6px;font-weight:600}
+.chat-item{display:flex;align-items:center;border-radius:10px;min-width:0}
+.chat-item:hover,.chat-item.active{background:var(--hover)}
+.chat-open{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:9px 6px 9px 10px;text-align:left;font-size:.92em}
+.chat-open .icon{width:16px;height:16px;color:var(--muted)}
+.kebab{opacity:0;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--muted);margin-right:4px;flex-shrink:0}
+.chat-item:hover .kebab,.chat-item.active .kebab,.kebab:focus-visible{opacity:1}
+@media (hover:none){.kebab{opacity:1}}
+.side-foot{border-top:1px solid var(--border);padding-top:8px;display:flex;flex-direction:column;gap:2px}
+.empty-side{color:var(--muted);font-size:.9em;padding:12px 10px}
+.backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:55}
+.backdrop.show{display:block}
+
+/* Main and top bar */
+.main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative;height:100%}
+.topbar{height:56px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;min-width:0}
+.topbar-left,.topbar-right{display:flex;align-items:center;gap:4px;min-width:0}
+.badge{font-size:12px;padding:4px 8px;border-radius:999px;background:var(--surface);color:var(--muted);white-space:nowrap}
+
+/* Thread */
+.scroller{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden}
+.thread-wrap{max-width:780px;margin:0 auto;padding:0 16px;min-width:0}
+.welcome{min-height:60%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 0 40px;gap:10px}
+.welcome h1{font-size:clamp(1.4rem,4vw,2rem);margin:6px 0 0;letter-spacing:.5px}
+.welcome p{margin:0;color:var(--muted)}
+.suggestions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;margin-top:18px}
+.sugg{border:1px solid var(--border);border-radius:14px;padding:12px 14px;text-align:left;min-width:0}
+.sugg:hover{background:var(--hover)}
+.sugg b{display:block;font-size:.95em;margin-bottom:4px}
+.sugg span{color:var(--muted);font-size:.85em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-width:560px){.suggestions{grid-template-columns:1fr}}
+.thread{padding:12px 0 24px}
+.msg{display:flex;gap:12px;padding:12px 0;min-width:0}
+.msg.user{justify-content:flex-end}
+.msg-body{display:flex;flex-direction:column;min-width:0;flex:1}
+.msg.user .msg-body{flex:0 1 auto;align-items:flex-end;max-width:85%}
+.bubble{min-width:0;overflow-wrap:anywhere;word-break:break-word;line-height:1.65}
+.msg.user .bubble{background:var(--surface);padding:10px 16px;border-radius:20px 20px 4px 20px;white-space:pre-wrap;max-width:100%}
+.bubble p{margin:0 0 .8em}
+.bubble p:last-child{margin-bottom:0}
+.bubble ul,.bubble ol{padding-left:1.4em;margin:.4em 0 .8em}
+.bubble h3,.bubble h4,.bubble h5{margin:.8em 0 .4em;line-height:1.3}
+.bubble code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--surface);padding:.15em .4em;border-radius:6px;font-size:.9em}
+.code{background:#0d0d0d;border-radius:10px;margin:.6em 0;overflow:hidden;max-width:100%;color:#e6e6e6}
+.code-head{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;background:#1f1f1f;color:#bbb;font-size:12px}
+.copy-code{font-size:12px;color:#bbb}
+.copy-code:hover{color:#fff}
+.code pre{margin:0;padding:12px;overflow-x:auto;max-width:100%}
+.code pre code{background:none;padding:0;color:inherit;white-space:pre;font-size:.88em}
+.msg-actions{display:flex;gap:2px;margin-top:4px;flex-wrap:wrap}
+.msg.user .msg-actions{justify-content:flex-end}
+.act-btn{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--muted)}
+.act-btn:hover{background:var(--hover);color:var(--text)}
+.act-btn.on{color:var(--accent)}
+.act-btn .icon{width:16px;height:16px}
+.file-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;justify-content:flex-end}
+.typing i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--muted);margin-right:4px;animation:blink 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.2s}
+.typing i:nth-child(3){animation-delay:.4s}
+.caret{display:inline-block;width:7px;height:1em;background:var(--text);margin-left:2px;vertical-align:-2px;animation:blink 1s infinite}
+@keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+.edit-area{width:100%;min-height:70px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px;resize:vertical;outline:0}
+.edit-row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.to-bottom{position:absolute;left:50%;transform:translateX(-50%);bottom:150px;width:36px;height:36px;border-radius:50%;background:var(--bg);border:1px solid var(--border);box-shadow:var(--shadow);display:grid;place-items:center;z-index:5}
+
+/* Composer */
+.composer-area{flex-shrink:0;padding:6px 12px 10px;background:var(--bg)}
+.composer-inner{max-width:780px;margin:0 auto;min-width:0}
+.tool-row{display:flex;gap:6px;overflow-x:auto;padding:0 4px 8px;scrollbar-width:none}
+.tool-row::-webkit-scrollbar{display:none}
+.tool-chip{flex-shrink:0;display:flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:999px;padding:5px 11px;font-size:13px;color:var(--muted)}
+.tool-chip .icon{width:15px;height:15px}
+.tool-chip.on{color:var(--accent);border-color:var(--accent)}
+.composer{display:flex;flex-direction:column;gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:8px 8px 8px 10px;min-width:0}
+.attach-list{display:flex;flex-wrap:wrap;gap:6px}
+.attach-list:empty{display:none}
+.file-chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:4px 6px 4px 8px;font-size:13px;min-width:0}
+.file-chip .fname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
+.file-chip button{display:grid;place-items:center;color:var(--muted)}
+.file-chip .icon{width:14px;height:14px}
+.composer-row{display:flex;align-items:flex-end;gap:4px;min-width:0}
+#input{flex:1;min-width:0;resize:none;border:0;outline:0;background:transparent;padding:9px 6px;max-height:200px;line-height:1.5;font-size:1em}
+.round{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex-shrink:0}
+.round .icon{width:18px;height:18px}
+.round.plain{color:var(--muted)}
+.round.plain:hover{background:var(--hover);color:var(--text)}
+.round.plain.on{color:var(--accent)}
+.round.solid{background:var(--text);color:var(--bg)}
+.round.solid:disabled{opacity:.3}
+.disclaimer{font-size:12px;color:var(--muted);text-align:center;margin:8px 0 0}
+.credit{font-size:12px;color:var(--muted);text-align:center;margin:4px 0 0;letter-spacing:.4px}
+
+/* Menus, modals, toasts */
+.menu{position:fixed;z-index:150;background:var(--bg);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);padding:6px;min-width:200px;max-width:calc(100vw - 16px);max-height:70dvh;overflow-y:auto}
+.menu-item{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:8px;text-align:left;font-size:.95em;min-width:0}
+.menu-item:hover{background:var(--hover)}
+.menu-item.danger,.menu-item.danger .icon{color:var(--danger)}
+.menu-item .icon{width:17px;height:17px;color:var(--muted)}
+.menu-item .ellipsis{flex:1}
+.menu-item .check{width:16px;height:16px;color:var(--accent)}
+.menu-spacer{width:17px;flex-shrink:0}
+.menu-divider{height:1px;background:var(--border);margin:6px 4px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;z-index:100;padding:16px}
+.dialog{background:var(--bg);border:1px solid var(--border);border-radius:16px;width:min(520px,100%);max-height:88dvh;display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--shadow)}
+.dialog-head{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 10px 20px;border-bottom:1px solid var(--border)}
+.dialog-head h2{font-size:1.05em;margin:0}
+.dialog-body{overflow-y:auto;padding:4px 20px 20px;min-height:0}
+.dialog-body h3{font-size:.78em;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:18px 0 4px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);min-width:0}
+.row .lbl{min-width:0}
+.row small{display:block;color:var(--muted);font-size:.85em}
+.select{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 10px;outline:0;max-width:50%}
+.text-area{width:100%;resize:vertical;min-height:70px;margin-top:8px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px;outline:0}
+.btn{padding:9px 14px;border-radius:10px;border:1px solid var(--border);font-weight:600;font-size:.92em;flex-shrink:0}
+.btn:hover{background:var(--hover)}
+.btn.danger{color:var(--danger)}
+.btn.primary{background:var(--text);color:var(--bg);border-color:transparent}
+.btn.ghost{border-color:transparent}
+.switch{appearance:none;width:42px;height:24px;border-radius:999px;background:var(--surface-2);position:relative;cursor:pointer;flex-shrink:0;transition:background .2s}
+.switch::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
+.switch:checked{background:var(--accent)}
+.switch:checked::after{transform:translateX(18px)}
+.kbd-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--border);align-items:center}
+kbd{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:2px 7px;font-size:12px;white-space:nowrap}
+#toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:100px;z-index:200;display:flex;flex-direction:column;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 32px);pointer-events:none}
+.toast{background:var(--text);color:var(--bg);padding:9px 14px;border-radius:10px;font-size:14px;box-shadow:var(--shadow);animation:tin .2s ease}
+@keyframes tin{from{opacity:0;transform:translateY(6px)}}
+
+/* Responsive */
+@media (max-width:768px){
+  .sidebar{position:fixed;top:0;bottom:0;left:0;width:min(280px,85vw);z-index:60;transform:translateX(-100%);transition:transform .25s ease;border-right:1px solid var(--border)}
+  .sidebar.open{transform:none}
+  .sidebar.collapsed{width:min(280px,85vw);border-right:1px solid var(--border)}
+  .share-text{display:none}
+  .select{max-width:55%}
+}
+@media (max-width:380px){
+  .msg.user .msg-body{max-width:92%}
+  .composer-area{padding:6px 8px 8px}
+}
+</style>
+</head>
+<body>
+
+<!-- Logo symbol, defined once and reused -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="qtst-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#10a37f"/>
+      <stop offset="1" stop-color="#1f6feb"/>
+    </linearGradient>
+    <symbol id="qtst-logo" viewBox="0 0 48 48">
+      <path d="M24 3 43 13.5v21L24 45 5 34.5v-21z" fill="url(#qtst-grad)"/>
+      <path d="M24 11Q25.5 22.5 37 24Q25.5 25.5 24 37Q22.5 25.5 11 24Q22.5 22.5 24 11Z" fill="#ffffff"/>
+      <circle cx="24" cy="24" r="2.2" fill="url(#qtst-grad)"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="app">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar" aria-label="Chat history">
+    <div class="sidebar-inner">
+      <div class="brand">
+        <div class="logo"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#qtst-logo"/></svg></div>
+        <div class="brand-name ellipsis">QTST AI ASSISTANT</div>
+        <button class="icon-btn" id="collapseBtn" title="Close sidebar" aria-label="Close sidebar"><span data-icon="sidebar"></span></button>
+      </div>
+      <button class="side-btn" id="newChatBtn" title="New chat (Ctrl+Shift+O)"><span data-icon="plus"></span><span class="ellipsis">New chat</span></button>
+      <label class="search">
+        <span data-icon="search"></span>
+        <input type="search" id="searchInput" placeholder="Search chats (Ctrl+K)" aria-label="Search chats" />
+      </label>
+      <div class="chat-list" id="chatList"></div>
+      <div class="side-foot">
+        <button class="side-btn" id="tempSideBtn"><span data-icon="ghost"></span><span class="ellipsis" id="tempSideLabel">Temporary chat: off</span></button>
+        <button class="side-btn" id="shortcutsSideBtn"><span data-icon="keys"></span><span class="ellipsis">Keyboard shortcuts</span></button>
+        <button class="side-btn" id="settingsSideBtn"><span data-icon="settings"></span><span class="ellipsis">Settings</span></button>
+      </div>
+    </div>
+  </aside>
+  <div class="backdrop" id="backdrop"></div>
+
+  <!-- Main -->
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-btn" id="toggleSideBtn" title="Toggle sidebar (Ctrl+Shift+S)" aria-label="Toggle sidebar"><span data-icon="sidebar"></span></button>
+        <span class="badge" id="tempBadge" hidden>Temporary</span>
+      </div>
+      <div class="topbar-right">
+        <button class="pill-btn" id="shareBtn" title="Share chat"><span data-icon="share"></span><span class="share-text">Share</span></button>
+        <button class="icon-btn" id="moreBtn" title="More" aria-label="More options" aria-haspopup="menu"><span data-icon="more"></span></button>
+      </div>
+    </header>
+
+    <div class="scroller" id="scroller">
+      <div class="thread-wrap">
+        <section class="welcome" id="welcome">
+          <div class="logo"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#qtst-logo"/></svg></div>
+          <h1>QTST AI ASSISTANT</h1>
+          <p>How can I help you today?</p>
+          <div class="suggestions" id="suggestions"></div>
+        </section>
+        <div class="thread" id="thread" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <button class="to-bottom" id="toBottomBtn" title="Scroll to latest" aria-label="Scroll to latest" hidden><span data-icon="arrowDown"></span></button>
+
+    <footer class="composer-area">
+      <div class="composer-inner">
+        <div class="tool-row" id="toolRow"></div>
+        <form class="composer" id="composer" autocomplete="off">
+          <div class="attach-list" id="attachList"></div>
+          <div class="composer-row">
+            <button type="button" class="round plain" id="attachBtn" title="Attach files" aria-label="Attach files"><span data-icon="clip"></span></button>
+            <textarea id="input" rows="1" placeholder="Message QTST AI ASSISTANT" aria-label="Message"></textarea>
+            <button type="button" class="round plain" id="micBtn" title="Voice input" aria-label="Voice input"><span data-icon="mic"></span></button>
+            <button type="submit" class="round solid" id="sendBtn" title="Send" aria-label="Send"><span data-icon="send"></span></button>
+            <button type="button" class="round solid" id="stopBtn" title="Stop generating" aria-label="Stop generating" hidden><span data-icon="stop"></span></button>
+          </div>
+          <input type="file" id="fileInput" multiple hidden />
+        </form>
+        <p class="disclaimer">QTST AI ASSISTANT can make mistakes. Check important info.</p>
+        <p class="credit"><em>BUILT BY NIKHIL TEJA &amp; RPANEETH REDDY</em></p>
+      </div>
+    </footer>
+  </main>
+</div>
+
+<!-- Menus and toasts -->
+<div class="menu" id="menu" role="menu" hidden></div>
+<div id="toasts" aria-live="polite"></div>
+
+<!-- Settings modal -->
+<div class="modal" id="settingsModal" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="dialog-head">
+      <h2 id="settingsTitle">Settings</h2>
+      <button class="icon-btn" data-close aria-label="Close"><span data-icon="x"></span></button>
+    </div>
+    <div class="dialog-body">
+      <h3>General</h3>
+      <div class="row"><div class="lbl">Theme</div>
+        <select id="themeSelect" class="select">
+          <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
+        </select></div>
+      <div class="row"><div class="lbl">Text size <small id="fontVal"></small></div>
+        <input type="range" id="fontRange" min="14" max="20" step="1" style="width:140px" /></div>
+      <div class="row"><div class="lbl">Send with Enter<small>Off means Ctrl/⌘ + Enter sends</small></div>
+        <input type="checkbox" class="switch" id="enterToSend" aria-label="Send with Enter" /></div>
+      <div class="row"><div class="lbl">Auto-scroll while answering</div>
+        <input type="checkbox" class="switch" id="autoScroll" aria-label="Auto-scroll" /></div>
+
+      <h3>Personalization</h3>
+      <div class="row" style="flex-direction:column;align-items:stretch">
+        <div class="lbl">Custom instructions<small>Sent with every new message</small></div>
+        <textarea id="instructions" class="text-area" maxlength="1500" placeholder="e.g. Answer briefly and use simple English."></textarea>
+      </div>
+
+      <h3>Data</h3>
+      <div class="row"><div class="lbl">Export all chats<small>Downloads a JSON file</small></div>
+        <button class="btn" id="exportAllBtn">Export</button></div>
+      <div class="row"><div class="lbl">Clear all chats<small>Removes every saved chat from this browser</small></div>
+        <button class="btn danger" id="clearAllBtn">Clear all</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Shortcuts modal -->
+<div class="modal" id="shortcutsModal" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="shortcutsTitle">
+    <div class="dialog-head">
+      <h2 id="shortcutsTitle">Keyboard shortcuts</h2>
+      <button class="icon-btn" data-close aria-label="Close"><span data-icon="x"></span></button>
+    </div>
+    <div class="dialog-body">
+      <div class="kbd-row"><span>New chat</span><kbd>Ctrl/⌘ Shift O</kbd></div>
+      <div class="kbd-row"><span>Search chats</span><kbd>Ctrl/⌘ K</kbd></div>
+      <div class="kbd-row"><span>Toggle sidebar</span><kbd>Ctrl/⌘ Shift S</kbd></div>
+      <div class="kbd-row"><span>Toggle light/dark theme</span><kbd>Ctrl/⌘ Shift L</kbd></div>
+      <div class="kbd-row"><span>Send message</span><kbd>Enter</kbd></div>
+      <div class="kbd-row"><span>New line</span><kbd>Shift Enter</kbd></div>
+      <div class="kbd-row"><span>Stop generating / close menus</span><kbd>Esc</kbd></div>
+      <div class="kbd-row"><span>Show shortcuts</span><kbd>Ctrl/⌘ /</kbd></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================================================================
+   QTST AI ASSISTANT - frontend logic
+   Replies come from the backend at /api/chat (Gemini).
+   ================================================================ */
+
+const APP_NAME = 'QTST AI ASSISTANT';
+const STORAGE = { chats: 'qtst.chats.v1', settings: 'qtst.settings.v1' };
+const LOGO_MARKUP = '<svg viewBox="0 0 48 48" aria-hidden="true"><use href="#qtst-logo"/></svg>';
+
+const TOOLS = [
+  { key: 'search',   label: 'Search',        icon: 'globe' },
+  { key: 'think',    label: 'Think longer',  icon: 'bulb' },
+  { key: 'research', label: 'Deep research', icon: 'search' },
+  { key: 'image',    label: 'Create image',  icon: 'image' }
+];
+
+const SUGGESTIONS = [
+  { title: 'Explain a concept', text: 'Explain quantum computing in simple terms' },
+  { title: 'Write code',        text: 'Write a Python function to check for prime numbers' },
+  { title: 'Plan a trip',       text: 'Plan a 3-day trip to Ooty on a student budget' },
+  { title: 'Brainstorm',        text: 'Give me 5 startup ideas that use AI for students' }
+];
+
+const ICONS = {
+  plus: 'M12 5v14M5 12h14',
+  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.35-4.35',
+  sidebar: 'M3 4h18v16H3zM9 4v16',
+  share: 'M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  edit: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
+  refresh: 'M23 4v6h-6M1 20v-6h6M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15',
+  up: 'M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.3a2 2 0 0 0 2-1.7l1.4-9A2 2 0 0 0 19.7 9H14zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3',
+  down: 'M10 15v4a3 3 0 0 0 3 3l4-9V2H5.7a2 2 0 0 0-2 1.7l-1.4 9A2 2 0 0 0 4.3 15H10zM17 2h2.7A2.3 2.3 0 0 1 22 4.3V11a2.3 2.3 0 0 1-2.3 2H17',
+  speak: 'M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14',
+  mic: 'M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3zM19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8',
+  clip: 'M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5',
+  send: 'M22 2 11 13M22 2l-7 20-4-9-9-4z',
+  stop: 'M6 6h12v12H6z',
+  x: 'M18 6 6 18M6 6l12 12',
+  trash: 'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6',
+  settings: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
+  download: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3',
+  keys: 'M2 6h20v12H2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10',
+  arrowDown: 'M12 5v14M19 12l-7 7-7-7',
+  message: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
+  check: 'M20 6 9 17l-5-5',
+  ghost: 'M12 2a7 7 0 0 0-7 7v13l3-2 2 2 2-2 2 2 2-2 3 2V9a7 7 0 0 0-7-7zM9 9h.01M15 9h.01',
+  file: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6',
+  globe: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20',
+  bulb: 'M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z',
+  image: 'M3 3h18v18H3zM3 16l5-5 4 4 3-3 6 6M8.5 8.5h.01'
+};
+
+const DEFAULTS = {
+  theme: 'dark', fontSize: 16, instructions: '',
+  enterToSend: true, autoScroll: true,
+  tools: { search: false, think: false, research: false, image: false }
+};
+
+/* ---------- State ---------- */
+let settings = structuredClone(DEFAULTS);
+let chats = [];
+let activeId = null;
+let tempMode = false;
+let searchQuery = '';
+let pendingFiles = [];
+let controller = null;
+let busy = false;
+
+/* ---------- Helpers ---------- */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const icon = (name, cls = '') => `<svg class="icon ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name] || ''}"/></svg>`;
+const activeChat = () => chats.find(c => c.id === activeId) || null;
+const touch = c => { c.updated = Date.now(); };
+const makeTitle = t => t.replace(/\s+/g, ' ').trim().slice(0, 48) || 'New chat';
+const safeName = t => (t.replace(/[^\w-]+/g, '_').slice(0, 50) || 'chat');
+const isMobile = () => innerWidth <= 768;
+
+function toast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  $('#toasts').append(t);
+  setTimeout(() => t.remove(), 2200);
+}
+
+function download(name, text, type = 'text/plain') {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('Copied to clipboard');
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.append(ta); ta.select();
+    try { document.execCommand('copy'); toast('Copied to clipboard'); }
+    catch { toast('Copy failed'); }
+    ta.remove();
+  }
+}
+
+/* ---------- Storage ---------- */
+function loadAll() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORAGE.settings) || 'null');
+    if (s) settings = { ...DEFAULTS, ...s, tools: { ...DEFAULTS.tools, ...(s.tools || {}) } };
+  } catch {}
+  try {
+    const c = JSON.parse(localStorage.getItem(STORAGE.chats) || '[]');
+    if (Array.isArray(c)) chats = c.filter(x => x && x.id && Array.isArray(x.messages));
+  } catch {}
+}
+
+function saveAll() {
+  try {
+    localStorage.setItem(STORAGE.chats, JSON.stringify(chats.filter(c => !c.temp)));
+    localStorage.setItem(STORAGE.settings, JSON.stringify(settings));
+  } catch {
+    toast('Storage is full. Export or delete some chats.');
+  }
+}
+
+/* ---------- Theme ---------- */
+function applyTheme() {
+  let t = settings.theme;
+  if (t === 'system') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  document.documentElement.dataset.theme = t;
+  document.documentElement.style.setProperty('--font-size', settings.fontSize + 'px');
+}
+
+/* ---------- Chats ---------- */
+function dropTemp() { chats = chats.filter(c => !c.temp); }
+
+function newChat() {
+  dropTemp();
+  const c = { id: uid(), title: 'New chat', messages: [], created: Date.now(), updated: Date.now(), temp: tempMode };
+  chats.unshift(c);
+  activeId = c.id;
+  saveAll(); renderAll();
+  $('#input').focus();
+  closeMobileSidebar();
+}
+
+function switchChat(id) {
+  if (id === activeId) return;
+  dropTemp();
+  activeId = id;
+  renderAll();
+}
+
+function renameChat(id) {
+  const c = chats.find(x => x.id === id);
+  if (!c) return;
+  const name = prompt('Rename chat', c.title);
+  if (name && name.trim()) { c.title = name.trim().slice(0, 80); saveAll(); renderAll(); }
+}
+
+function deleteChat(id) {
+  if (!confirm('Delete this chat? This cannot be undone.')) return;
+  chats = chats.filter(c => c.id !== id);
+  if (activeId === id) {
+    activeId = chats.find(c => !c.temp)?.id || null;
+    if (!activeId) { newChat(); return; }
+  }
+  saveAll(); renderAll(); toast('Chat deleted');
+}
+
+function clearCurrentChat() {
+  const c = activeChat();
+  if (!c || !c.messages.length) return;
+  if (!confirm('Clear all messages in this chat?')) return;
+  c.messages = []; c.title = 'New chat'; touch(c);
+  saveAll(); renderAll();
+}
+
+function chatToMarkdown(c) {
+  return `# ${c.title}\n\n` + c.messages.map(m =>
+    `**${m.role === 'user' ? 'You' : APP_NAME}:**\n\n${m.content}`
+  ).join('\n\n---\n\n') + '\n';
+}
+
+function exportChat(id) {
+  const c = chats.find(x => x.id === id);
+  if (c) download(safeName(c.title) + '.md', chatToMarkdown(c), 'text/markdown');
+}
+
+async function shareChat(id) {
+  const c = chats.find(x => x.id === id);
+  if (!c) return;
+  const text = chatToMarkdown(c);
+  if (navigator.share) {
+    try { await navigator.share({ title: c.title, text }); } catch {}
+    return;
+  }
+  copyText(text);
+}
+
+function groupOf(ts) {
+  const d = new Date();
+  const startToday = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  if (ts >= startToday) return 'Today';
+  if (ts >= startToday - 86400000) return 'Yesterday';
+  if (ts >= startToday - 7 * 86400000) return 'Previous 7 days';
+  return 'Older';
+}
+
+/* ---------- Render: sidebar ---------- */
+function renderSidebar() {
+  const q = searchQuery.trim().toLowerCase();
+  const list = $('#chatList');
+  list.innerHTML = '';
+  const visible = chats
+    .filter(c => !c.temp)
+    .filter(c => !q || c.title.toLowerCase().includes(q) || c.messages.some(m => m.content.toLowerCase().includes(q)))
+    .sort((a, b) => b.updated - a.updated);
+
+  if (!visible.length) {
+    const p = document.createElement('p');
+    p.className = 'empty-side';
+    p.textContent = q ? 'No chats match your search.' : 'No chats yet.';
+    list.append(p);
+    return;
+  }
+  const groups = {};
+  visible.forEach(c => { (groups[groupOf(c.updated)] ||= []).push(c); });
+  ['Today', 'Yesterday', 'Previous 7 days', 'Older'].forEach(g => {
+    if (!groups[g]) return;
+    const h = document.createElement('div');
+    h.className = 'group-label';
+    h.textContent = g;
+    list.append(h);
+    groups[g].forEach(c => list.append(chatItem(c)));
+  });
+}
+
+function chatItem(c) {
+  const row = document.createElement('div');
+  row.className = 'chat-item' + (c.id === activeId ? ' active' : '');
+  row.innerHTML = `<button class="chat-open" type="button">${icon('message')}<span class="ellipsis"></span></button>
+                   <button class="kebab" type="button" aria-label="Chat options">${icon('more')}</button>`;
+  row.querySelector('.ellipsis').textContent = c.title;
+  row.querySelector('.chat-open').onclick = () => { switchChat(c.id); closeMobileSidebar(); };
+  row.querySelector('.kebab').onclick = e => {
+    e.stopPropagation();
+    showMenu(e.currentTarget, [
+      { label: 'Rename', icon: 'edit', action: () => renameChat(c.id) },
+      { label: 'Share', icon: 'share', action: () => shareChat(c.id) },
+      { label: 'Export as Markdown', icon: 'download', action: () => exportChat(c.id) },
+      { divider: true },
+      { label: 'Delete', icon: 'trash', danger: true, action: () => deleteChat(c.id) }
+    ]);
+  };
+  return row;
+}
+
+/* ---------- Render: top bar ---------- */
+function renderTopbar() {
+  const c = activeChat();
+  $('#tempBadge').hidden = !(c && c.temp);
+  $('#tempSideLabel').textContent = `Temporary chat: ${tempMode ? 'on' : 'off'}`;
+}
+
+/* ---------- Render: thread ---------- */
+function renderThread() {
+  const chat = activeChat();
+  const thread = $('#thread');
+  thread.innerHTML = '';
+  if (!chat) return;
+  $('#welcome').hidden = chat.messages.length > 0;
+  chat.messages.forEach((m, i) => thread.append(messageEl(m, i, chat)));
+}
+
+function renderAll() {
+  renderSidebar();
+  renderTopbar();
+  renderThread();
+  renderToolRow();
+}
+
+function messageEl(m, i, chat) {
+  const el = document.createElement('article');
+  el.className = 'msg ' + m.role;
+  el.dataset.id = m.id;
+  el.innerHTML = `${m.role === 'assistant' ? `<div class="avatar">${LOGO_MARKUP}</div>` : ''}
+                  <div class="msg-body"><div class="bubble"></div><div class="msg-actions"></div></div>`;
+  const bubble = el.querySelector('.bubble');
+
+  if (m.role === 'user') {
+    bubble.textContent = m.content;
+    if (m.files?.length) {
+      const chips = document.createElement('div');
+      chips.className = 'file-chips';
+      m.files.forEach(f => {
+        const c = document.createElement('span');
+        c.className = 'file-chip';
+        c.innerHTML = `${icon('file')}<span class="fname"></span>`;
+        c.querySelector('.fname').textContent = f.name;
+        chips.append(c);
+      });
+      el.querySelector('.msg-body').prepend(chips);
+    }
+  } else if (!m.content) {
+    bubble.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+  } else {
+    bubble.innerHTML = md(m.content);
+  }
+
+  el.querySelector('.msg-actions').append(...actionsFor(m, i, chat));
+  return el;
+}
+
+function abtn(name, title, fn, on = false) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'act-btn' + (on ? ' on' : '');
+  b.title = title;
+  b.setAttribute('aria-label', title);
+  b.innerHTML = icon(name);
+  b.onclick = fn;
+  return b;
+}
+
+function actionsFor(m, i, chat) {
+  const arr = [];
+  if (m.role === 'user') {
+    arr.push(abtn('copy', 'Copy', () => copyText(m.content)));
+    arr.push(abtn('edit', 'Edit', () => startEdit(m, i, chat)));
+  } else {
+    if (!m.content) return arr;
+    const isLast = i === chat.messages.length - 1;
+    arr.push(abtn('copy', 'Copy', () => copyText(m.content)));
+    arr.push(abtn('speak', 'Read aloud', () => speak(m.content)));
+    if (isLast) arr.push(abtn('refresh', 'Regenerate', () => regenerate(chat)));
+    arr.push(abtn('up', 'Good response', () => setFeedback(m, 'up'), m.feedback === 'up'));
+    arr.push(abtn('down', 'Bad response', () => setFeedback(m, 'down'), m.feedback === 'down'));
+  }
+  return arr;
+}
+
+function setFeedback(m, v) {
+  m.feedback = m.feedback === v ? null : v;
+  saveAll(); renderThread();
+  if (m.feedback) toast('Thanks for the feedback');
+}
+
+function startEdit(m, i, chat) {
+  if (busy) { toast('Wait for the response or press stop'); return; }
+  const bubble = document.querySelector(`[data-id="${m.id}"] .bubble`);
+  if (!bubble) return;
+  bubble.innerHTML = '';
+  const ta = document.createElement('textarea');
+  ta.className = 'edit-area';
+  ta.value = m.content;
+  const row = document.createElement('div');
+  row.className = 'edit-row';
+  const cancel = Object.assign(document.createElement('button'), { className: 'btn ghost', textContent: 'Cancel', type: 'button' });
+  const save = Object.assign(document.createElement('button'), { className: 'btn primary', textContent: 'Send', type: 'button' });
+  row.append(cancel, save);
+  bubble.append(ta, row);
+  ta.focus();
+  cancel.onclick = () => renderThread();
+  save.onclick = () => {
+    const v = ta.value.trim();
+    if (!v) return;
+    m.content = v;
+    chat.messages = chat.messages.slice(0, i + 1);
+    touch(chat); saveAll(); renderThread();
+    streamAssistant(chat);
+  };
+}
+
+function regenerate(chat) {
+  if (busy) return;
+  const last = chat.messages[chat.messages.length - 1];
+  if (last?.role === 'assistant') chat.messages.pop();
+  saveAll();
+  streamAssistant(chat);
+}
+
+function speak(text) {
+  if (!('speechSynthesis' in window)) { toast('Read aloud is not supported here'); return; }
+  if (speechSynthesis.speaking) { speechSynthesis.cancel(); return; }
+  speechSynthesis.speak(new SpeechSynthesisUtterance(text.replace(/[*_`#>]/g, '')));
+}
+
+function updateStreamingEl(msg) {
+  const b = document.querySelector(`[data-id="${msg.id}"] .bubble`);
+  if (!b) return;
+  if (!msg.content) {
+    b.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+    return;
+  }
+  let h = md(msg.content);
+  h = h.endsWith('</p>') ? h.slice(0, -4) + '<span class="caret"></span></p>' : h + '<span class="caret"></span>';
+  b.innerHTML = h;
+  autoScrollIfNear();
+}
+
+/* ---------- Markdown (escapes HTML first, so it is safe) ---------- */
+function codeBlock({ lang, code }) {
+  return `<div class="code"><div class="code-head"><span>${esc(lang || 'code')}</span>` +
+         `<button class="copy-code" type="button">Copy</button></div>` +
+         `<pre><code>${esc(code.replace(/\n$/, ''))}</code></pre></div>`;
+}
+
+function inline(t) {
+  return t
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^\w*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+}
+
+function md(src = '') {
+  const codes = [];
+  let text = src.replace(/```([\w+#.-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+    codes.push({ lang, code });
+    return `\u0000${codes.length - 1}\u0000`;
+  });
+  text = esc(text);
+
+  const out = [];
+  let list = null;
+  const closeList = () => { if (list) { out.push(`</${list}>`); list = null; } };
+
+  for (const line of text.split('\n')) {
+    let m;
+    if ((m = line.match(/^\s*[-*]\s+(.*)$/))) {
+      if (list !== 'ul') { closeList(); out.push('<ul>'); list = 'ul'; }
+      out.push(`<li>${inline(m[1])}</li>`);
+    } else if ((m = line.match(/^\s*\d+[.)]\s+(.*)$/))) {
+      if (list !== 'ol') { closeList(); out.push('<ol>'); list = 'ol'; }
+      out.push(`<li>${inline(m[1])}</li>`);
+    } else {
+      closeList();
+      if ((m = line.match(/^(#{1,3})\s+(.*)$/))) {
+        const n = m[1].length + 2;
+        out.push(`<h${n}>${inline(m[2])}</h${n}>`);
+      } else if (/^\u0000\d+\u0000$/.test(line.trim())) {
+        out.push(line.trim());
+      } else if (line.trim()) {
+        out.push(`<p>${inline(line)}</p>`);
+      }
+    }
+  }
+  closeList();
+  return out.join('').replace(/\u0000(\d+)\u0000/g, (_, i) => codeBlock(codes[i]));
+}
+
+/* ---------- Sending and streaming ---------- */
+async function sendMessage(raw) {
+  const chat = activeChat();
+  const content = raw.trim();
+  if (!chat) return;
+  if (busy) { toast('Wait for the response or press stop'); return; }
+  if (!content && !pendingFiles.length) return;
+
+  const userMsg = {
+    id: uid(), role: 'user', ts: Date.now(),
+    content: content || '(attached files)',
+    files: pendingFiles.map(f => ({ name: f.name, type: f.type, size: f.size, excerpt: f.excerpt }))
+  };
+  chat.messages.push(userMsg);
+  if (chat.messages.length === 1) chat.title = makeTitle(content || userMsg.files[0]?.name || 'New chat');
+  pendingFiles = [];
+  renderAttachments();
+  $('#input').value = '';
+  autoGrow();
+  touch(chat); saveAll();
+  renderAll();
+  scrollToBottom(true);
+  await streamAssistant(chat);
+}
+
+async function streamAssistant(chat) {
+  const aMsg = { id: uid(), role: 'assistant', content: '', ts: Date.now() };
+  chat.messages.push(aMsg);
+  setBusy(true);
+  renderThread();
+  scrollToBottom(true);
+
+  controller = new AbortController();
+  let stopped = false;
+  try {
+    await getAIResponse({
+      messages: chat.messages.slice(0, -1),
+      settings,
+      signal: controller.signal,
+      onToken: t => { aMsg.content += t; updateStreamingEl(aMsg); }
+    });
+  } catch (err) {
+    if (err.name === 'AbortError') stopped = true;
+    else aMsg.content += `\n\n⚠️ ${err.message || 'Something went wrong.'}`;
+  } finally {
+    if (stopped) aMsg.content = aMsg.content ? aMsg.content + '\n\n*(stopped)*' : '*Response stopped.*';
+    controller = null;
+    setBusy(false);
+    touch(chat); saveAll();
+    renderThread();
+    renderSidebar();
+  }
+}
+
+function setBusy(v) {
+  busy = v;
+  $('#sendBtn').hidden = v;
+  $('#stopBtn').hidden = !v;
+  document.body.classList.toggle('busy', v);
+}
+
+function stopGen() { if (controller) controller.abort(); }
+
+/* ================================================================
+   BACKEND CONNECTION
+   Sends the conversation to /api/chat and reads the streamed reply.
+   ================================================================ */
+async function getAIResponse({ messages, settings, signal, onToken }) {
+  const history = messages
+    .filter(m => m.content)
+    .map(m => {
+      let content = m.content;
+      if (m.role === 'user' && m.files?.length) {
+        const parts = m.files
+          .filter(f => f.excerpt)
+          .map(f => `--- File: ${f.name} ---\n${f.excerpt.slice(0, 6000)}`);
+        if (parts.length) content = `${content}\n\n${parts.join('\n\n')}`;
+      }
+      return { role: m.role, content: content.slice(0, 8000) };
+    });
+
+  const res = await fetch('/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ messages: history, instructions: settings.instructions }),
+    signal
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Server error (${res.status})`);
+
+  const words = data.text.match(/\S+\s*|\n/g) || [];
+  for (const w of words) {
+    if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+    await new Promise(r => setTimeout(r, 12));
+    onToken(w);
+  }
+}
+
+/* ---------- Composer ---------- */
+function autoGrow() {
+  const input = $('#input');
+  input.style.height = 'auto';
+  input.style.height = Math.min(input.scrollHeight, 200) + 'px';
+}
+
+function renderToolRow() {
+  const row = $('#toolRow');
+  row.innerHTML = '';
+  TOOLS.forEach(t => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tool-chip' + (settings.tools[t.key] ? ' on' : '');
+    b.setAttribute('aria-pressed', settings.tools[t.key] ? 'true' : 'false');
+    b.innerHTML = `${icon(t.icon)}<span></span>`;
+    b.querySelector('span').textContent = t.label;
+    b.onclick = () => {
+      settings.tools[t.key] = !settings.tools[t.key];
+      saveAll(); renderToolRow();
+    };
+    row.append(b);
+  });
+}
+
+function renderAttachments() {
+  const box = $('#attachList');
+  box.innerHTML = '';
+  pendingFiles.forEach((f, i) => {
+    const chip = document.createElement('span');
+    chip.className = 'file-chip';
+    chip.innerHTML = `${icon('file')}<span class="fname"></span><button type="button" aria-label="Remove file">${icon('x')}</button>`;
+    chip.querySelector('.fname').textContent = f.name;
+    chip.querySelector('button').onclick = () => { pendingFiles.splice(i, 1); renderAttachments(); };
+    box.append(chip);
+  });
+}
+
+function bindComposer() {
+  const input = $('#input');
+  $('#composer').addEventListener('submit', e => { e.preventDefault(); sendMessage(input.value); });
+  input.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    const send = settings.enterToSend ? !e.shiftKey : (e.ctrlKey || e.metaKey);
+    if (send) { e.preventDefault(); sendMessage(input.value); }
+  });
+  input.addEventListener('input', autoGrow);
+
+  $('#stopBtn').onclick = stopGen;
+
+  $('#attachBtn').onclick = () => $('#fileInput').click();
+  $('#fileInput').onchange = async e => {
+    for (const f of e.target.files) {
+      if (pendingFiles.length >= 10) { toast('You can attach up to 10 files'); break; }
+      if (f.size > 10 * 1024 * 1024) { toast(`${f.name} is larger than 10 MB`); continue; }
+      let excerpt = '';
+      if (/^text\/|json|csv|javascript/.test(f.type) || /\.(txt|md|csv|json|js|py|html|css)$/i.test(f.name)) {
+        try { excerpt = (await f.text()).slice(0, 8000); } catch {}
+      }
+      pendingFiles.push({ name: f.name, type: f.type, size: f.size, excerpt });
+    }
+    e.target.value = '';
+    renderAttachments();
+  };
+
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null, listening = false;
+  $('#micBtn').onclick = () => {
+    if (!SR) { toast('Voice input is not supported in this browser'); return; }
+    if (listening) { rec.stop(); return; }
+    rec = new SR();
+    rec.lang = 'en-US';
+    rec.interimResults = true;
+    rec.continuous = false;
+    const base = input.value;
+    rec.onresult = e => {
+      let t = '';
+      for (const r of e.results) t += r[0].transcript;
+      input.value = (base ? base + ' ' : '') + t;
+      autoGrow();
+    };
+    rec.onend = () => { listening = false; $('#micBtn').classList.remove('on'); };
+    rec.onerror = () => { toast('Voice input stopped'); };
+    rec.start();
+    listening = true;
+    $('#micBtn').classList.add('on');
+  };
+}
+
+/* ---------- Scrolling ---------- */
+const scroller = () => $('#scroller');
+function distanceFromBottom() {
+  const s = scroller();
+  return s.scrollHeight - s.scrollTop - s.clientHeight;
+}
+function scrollToBottom(smooth = true) {
+  scroller().scrollTo({ top: scroller().scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+}
+function autoScrollIfNear() {
+  if (!settings.autoScroll) return;
+  if (distanceFromBottom() < 200) scroller().scrollTop = scroller().scrollHeight;
+}
+
+/* ---------- Menus ---------- */
+function showMenu(anchor, items) {
+  const menu = $('#menu');
+  menu.innerHTML = '';
+  items.forEach(it => {
+    if (it.divider) {
+      const d = document.createElement('div');
+      d.className = 'menu-divider';
+      menu.append(d);
+      return;
+    }
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'menu-item' + (it.danger ? ' danger' : '');
+    b.setAttribute('role', 'menuitem');
+    b.innerHTML = `${it.icon ? icon(it.icon) : '<span class="menu-spacer"></span>'}<span class="ellipsis"></span>${it.checked ? icon('check', 'check') : ''}`;
+    b.querySelector('.ellipsis').textContent = it.label;
+    b.onclick = () => { hideMenu(); it.action(); };
+    menu.append(b);
+  });
+  menu.hidden = false;
+  const r = anchor.getBoundingClientRect();
+  const mw = menu.offsetWidth, mh = menu.offsetHeight;
+  const left = Math.max(8, Math.min(r.left, innerWidth - mw - 8));
+  let top = r.bottom + 6;
+  if (top + mh > innerHeight - 8) top = Math.max(8, r.top - mh - 6);
+  menu.style.left = left + 'px';
+  menu.style.top = top + 'px';
+}
+
+function hideMenu() { $('#menu').hidden = true; }
+function openModal(id) { $('#' + id).hidden = false; }
+function closeModals() { $$('.modal').forEach(m => m.hidden = true); }
+
+function openSettings() {
+  $('#themeSelect').value = settings.theme;
+  $('#fontRange').value = settings.fontSize;
+  $('#fontVal').textContent = settings.fontSize + 'px';
+  $('#enterToSend').checked = settings.enterToSend;
+  $('#autoScroll').checked = settings.autoScroll;
+  $('#instructions').value = settings.instructions;
+  openModal('settingsModal');
+}
+
+function openMoreMenu(anchor) {
+  const c = activeChat();
+  showMenu(anchor, [
+    { label: 'Temporary chat', icon: 'ghost', checked: tempMode, action: toggleTemp },
+    { label: 'Share chat', icon: 'share', action: () => c && shareChat(c.id) },
+    { label: 'Export as Markdown', icon: 'download', action: () => c && exportChat(c.id) },
+    { label: 'Clear this chat', icon: 'trash', action: clearCurrentChat },
+    { divider: true },
+    { label: 'Keyboard shortcuts', icon: 'keys', action: () => openModal('shortcutsModal') },
+    { label: 'Settings', icon: 'settings', action: openSettings }
+  ]);
+}
+
+function toggleTemp() {
+  tempMode = !tempMode;
+  const c = activeChat();
+  if (c && c.messages.length === 0) c.temp = tempMode;
+  renderAll();
+  toast(tempMode ? 'Temporary chat on: new chats are not saved' : 'Temporary chat off');
+}
+
+/* ---------- Sidebar ---------- */
+function toggleSidebar() {
+  const sb = $('#sidebar');
+  if (isMobile()) {
+    const open = sb.classList.toggle('open');
+    $('#backdrop').classList.toggle('show', open);
+  } else {
+    sb.classList.toggle('collapsed');
+  }
+}
+
+function closeMobileSidebar() {
+  if (!isMobile()) return;
+  $('#sidebar').classList.remove('open');
+  $('#backdrop').classList.remove('show');
+}
+
+/* ---------- Suggestions ---------- */
+function buildSuggestions() {
+  const box = $('#suggestions');
+  box.innerHTML = '';
+  SUGGESTIONS.forEach(s => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sugg';
+    b.innerHTML = `<b></b><span></span>`;
+    b.querySelector('b').textContent = s.title;
+    b.querySelector('span').textContent = s.text;
+    b.onclick = () => sendMessage(s.text);
+    box.append(b);
+  });
+}
+
+/* ---------- Events ---------- */
+function bindEvents() {
+  $('#newChatBtn').onclick = newChat;
+  $('#collapseBtn').onclick = toggleSidebar;
+  $('#toggleSideBtn').onclick = toggleSidebar;
+  $('#backdrop').onclick = closeMobileSidebar;
+  $('#searchInput').addEventListener('input', e => { searchQuery = e.target.value; renderSidebar(); });
+  $('#tempSideBtn').onclick = toggleTemp;
+  $('#shortcutsSideBtn').onclick = () => openModal('shortcutsModal');
+  $('#settingsSideBtn').onclick = openSettings;
+
+  $('#moreBtn').onclick = e => { e.stopPropagation(); openMoreMenu(e.currentTarget); };
+  $('#shareBtn').onclick = () => { if (activeId) shareChat(activeId); };
+
+  $('#toBottomBtn').onclick = () => scrollToBottom(true);
+  scroller().addEventListener('scroll', () => {
+    $('#toBottomBtn').hidden = distanceFromBottom() < 200;
+  });
+
+  $('#thread').addEventListener('click', e => {
+    const cc = e.target.closest('.copy-code');
+    if (cc) copyText(cc.closest('.code').querySelector('code').textContent);
+  });
+
+  // Settings
+  $('#themeSelect').onchange = e => { settings.theme = e.target.value; applyTheme(); saveAll(); };
+  $('#fontRange').oninput = e => {
+    settings.fontSize = +e.target.value;
+    $('#fontVal').textContent = settings.fontSize + 'px';
+    applyTheme(); saveAll();
+  };
+  $('#enterToSend').onchange = e => { settings.enterToSend = e.target.checked; saveAll(); };
+  $('#autoScroll').onchange = e => { settings.autoScroll = e.target.checked; saveAll(); };
+  $('#instructions').oninput = e => { settings.instructions = e.target.value; saveAll(); };
+  $('#exportAllBtn').onclick = () => download('qtst-ai-assistant-chats.json', JSON.stringify(chats.filter(c => !c.temp), null, 2), 'application/json');
+  $('#clearAllBtn').onclick = () => {
+    if (!confirm('Delete ALL chats from this browser? This cannot be undone.')) return;
+    chats = []; activeId = null;
+    saveAll(); newChat(); toast('All chats cleared');
+  };
+
+  // Close modals on overlay click or [data-close]
+  $$('.modal').forEach(m => m.addEventListener('click', e => {
+    if (e.target === m || e.target.closest('[data-close]')) m.hidden = true;
+  }));
+
+  // Close the floating menu on outside click
+  document.addEventListener('click', e => {
+    const menu = $('#menu');
+    if (!menu.hidden && !menu.contains(e.target)) hideMenu();
+  });
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', e => {
+    const mod = e.ctrlKey || e.metaKey;
+    const key = e.key.toLowerCase();
+    if (e.key === 'Escape') {
+      hideMenu(); closeModals(); closeMobileSidebar();
+      if (busy) stopGen();
+      return;
+    }
+    if (mod && e.shiftKey && key === 'o') { e.preventDefault(); newChat(); }
+    else if (mod && key === 'k') { e.preventDefault(); $('#searchInput').focus(); if (isMobile()) toggleSidebar(); }
+    else if (mod && e.shiftKey && key === 's') { e.preventDefault(); toggleSidebar(); }
+    else if (mod && e.shiftKey && key === 'l') {
+      e.preventDefault();
+      settings.theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+      applyTheme(); saveAll();
+    }
+    else if (mod && e.key === '/') { e.preventDefault(); openModal('shortcutsModal'); }
+  });
+
+  window.addEventListener('resize', () => {
+    if (!isMobile()) {
+      $('#sidebar').classList.remove('open');
+      $('#backdrop').classList.remove('show');
+    }
+  });
+
+  matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', () => {
+    if (settings.theme === 'system') applyTheme();
+  });
+
+  bindComposer();
+}
+
+/* ---------- Init ---------- */
+function hydrateIcons() {
+  $$('[data-icon]').forEach(el => { el.innerHTML = icon(el.dataset.icon); });
+}
+
+function init() {
+  loadAll();
+  applyTheme();
+  hydrateIcons();
+  buildSuggestions();
+  bindEvents();
+
+  // Reuse an empty chat on load, otherwise start a new one
+  const first = chats.find(c => !c.temp);
+  if (first && first.messages.length === 0) activeId = first.id;
+  else newChat();
+  renderAll();
+}
+
+init();
+</script>
+</body>
+</html>
